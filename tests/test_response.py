@@ -191,6 +191,37 @@ class TestGetDjangoResponseStreamed(TestCase):
                 self.assertTrue(stream_mocker.called)
                 self.assertEqual(stream_mocker.call_args[0][0], expected_amt)
 
+    def test_streaming_response_preserves_content_length(self):
+        resp = urllib3.response.HTTPResponse(
+            body=b'x' * 5000,
+            headers={'Content-Type': 'text/plain', 'Content-Length': '5000'},
+            status=200,
+        )
+        django_resp = get_django_response(resp)
+        self.assertEqual(django_resp['Content-Length'], '5000')
+
+    def test_http_response_updates_mismatched_content_length(self):
+        resp = urllib3.response.HTTPResponse(
+            body=b'hello world',
+            headers={'Content-Type': 'text/plain', 'Content-Length': '5'},
+            status=200,
+            preload_content=False,
+        )
+        django_resp = get_django_response(resp)
+        self.assertEqual(django_resp.content, b'hello world')
+        self.assertEqual(django_resp['Content-Length'], str(len(b'hello world')))
+
+    def test_empty_http_response_preserves_content_length(self):
+        resp = urllib3.response.HTTPResponse(
+            body=b'',
+            headers={'Content-Type': 'text/plain', 'Content-Length': '100'},
+            status=200,
+            preload_content=False,
+        )
+        django_resp = get_django_response(resp)
+        self.assertEqual(django_resp.content, b'')
+        self.assertEqual(django_resp['Content-Length'], '100')
+
 
 class TestGetStreamingAmt(TestCase):
 
