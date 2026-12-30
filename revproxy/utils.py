@@ -169,7 +169,16 @@ def normalize_request_headers(request):
         if 'HTTP_' + name in IGNORE_HEADERS:
             continue
 
-        norm_headers[name.title().replace('_', '-')] = value
+        norm_name = name.title().replace('_', '-')
+
+        # Hop-by-hop headers (RFC 7230 section 6.1) must never be
+        # forwarded by a proxy: a client-supplied Transfer-Encoding
+        # or Connection would reach the upstream as-is, conflicting
+        # with the framing urllib3 applies to the re-sent body.
+        if is_hop_by_hop(norm_name):
+            continue
+
+        norm_headers[norm_name] = value
 
     return norm_headers
 

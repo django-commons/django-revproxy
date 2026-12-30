@@ -83,6 +83,24 @@ class UtilsTest(TestCase):
             },
         )
 
+    def test_normalize_request_headers_drops_hop_by_hop(self):
+        # RFC 7230 section 6.1: intermediaries must not forward
+        # hop-by-hop headers, in particular a client-supplied
+        # Transfer-Encoding or Connection.
+        request = MagicMock(
+            META={
+                'HTTP_USER_AGENT': 'useragent',
+                'HTTP_TRANSFER_ENCODING': 'chunked',
+                'HTTP_CONNECTION': 'keep-alive',
+                'HTTP_TE': 'trailers',
+                'HTTP_TRAILERS': 'Foo',
+                'HTTP_UPGRADE': 'websocket',
+                'HTTP_KEEP_ALIVE': 'timeout=5',
+            },
+        )
+        normalized_headers = utils.normalize_request_headers(request)
+        self.assertEqual(normalized_headers, {'User-Agent': 'useragent'})
+
     def test_ignore_accept_encoding_header(self):
         self.assertFalse(utils.required_header('HTTP_ACCEPT_ENCODING'))
 
