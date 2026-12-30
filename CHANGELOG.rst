@@ -1,3 +1,9 @@
+0.14.1 (Unreleased)
+===================
+
+* Preserve valueless query parameters (`?vue&lang.css`) instead of forwarding them as `vue=&lang.css=`. `?a` and `?a=` are now both forwarded as `a`, since they are indistinguishable once parsed. Fixes #198
+
+
 0.14.0 (2026-12-30)
 ===================
 
