@@ -1,4 +1,4 @@
-0.14.0 (Unreleased)
+0.14.0 (2026-12-30)
 ===================
 
 * Fixed a header spoofing vulnerability: outgoing header names are now
