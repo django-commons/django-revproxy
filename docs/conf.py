@@ -15,10 +15,16 @@
 import sys
 import os
 
+from django.conf import settings
+
 # Add path to get modules
 sys.path.append(os.path.abspath('..'))
 
 from revproxy import __version__
+
+# Autodoc inspects Django's lazy settings when it imports revproxy.views.
+if not settings.configured and not os.environ.get('DJANGO_SETTINGS_MODULE'):
+    settings.configure()
 
 # If extensions (or modules to document with autodoc) are in another directory,
 # add these directories to sys.path here. If the directory is relative to the
