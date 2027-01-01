@@ -7,8 +7,12 @@ Unreleased
   upstream subpath. Traversal segments are now resolved — clamped at
   the proxy mount point — before the upstream URL is built.
 * Hop-by-hop request headers (``Transfer-Encoding``, ``Connection``,
-  ``TE``, ``Trailer``, ``Upgrade``...) are no longer forwarded to the
-  upstream, as required by RFC 7230 section 6.1.
+  ``TE``, ``Trailer``, ``Upgrade``, ``Keep-Alive``,
+  ``Proxy-Authenticate``, ``Proxy-Authorization``) are no longer
+  forwarded to the upstream, as required by RFC 7230 section 6.1.
+  Headers named by the client in ``Connection`` are removed as well,
+  and a response-side ``Trailer`` header from the upstream is no
+  longer forwarded to the client.
 
 
 0.14.0 (2026-12-30)

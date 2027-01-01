@@ -432,9 +432,11 @@ class RequestTest(TestCase):
     def test_hop_by_hop_headers_not_forwarded(self):
         # RFC 7230 section 6.1: hop-by-hop headers from the client
         # (Transfer-Encoding, Connection, ...) must not reach the
-        # upstream request.
+        # upstream request, and Connection must not drag along the
+        # headers it names.
         request_headers = {'HTTP_TRANSFER_ENCODING': 'chunked',
-                           'HTTP_CONNECTION': 'close'}
+                            'HTTP_CONNECTION': 'close, X-Secret',
+                            'HTTP_X_SECRET': 'leak'}
         options = {'path': 'test', 'anonymous': True,
                    'headers': request_headers}
         self.factory_custom_proxy_view(**options)

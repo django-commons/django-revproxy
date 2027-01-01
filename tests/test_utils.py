@@ -86,20 +86,40 @@ class UtilsTest(TestCase):
     def test_normalize_request_headers_drops_hop_by_hop(self):
         # RFC 7230 section 6.1: intermediaries must not forward
         # hop-by-hop headers, in particular a client-supplied
-        # Transfer-Encoding or Connection.
+        # Transfer-Encoding or Connection. Both ``Trailer`` (the
+        # real header) and ``Trailers`` (accepted for parity with
+        # wsgiref) are dropped.
         request = MagicMock(
             META={
                 'HTTP_USER_AGENT': 'useragent',
                 'HTTP_TRANSFER_ENCODING': 'chunked',
                 'HTTP_CONNECTION': 'keep-alive',
                 'HTTP_TE': 'trailers',
+                'HTTP_TRAILER': 'Foo',
                 'HTTP_TRAILERS': 'Foo',
                 'HTTP_UPGRADE': 'websocket',
                 'HTTP_KEEP_ALIVE': 'timeout=5',
+                'HTTP_PROXY_AUTHENTICATE': 'Basic',
+                'HTTP_PROXY_AUTHORIZATION': 'Basic Zm9v',
             },
         )
         normalized_headers = utils.normalize_request_headers(request)
         self.assertEqual(normalized_headers, {'User-Agent': 'useragent'})
+
+    def test_normalize_request_headers_drops_connection_named_headers(self):
+        # RFC 7230 section 6.1: a header named inside Connection must
+        # be removed together with Connection itself.
+        request = MagicMock(
+            META={
+                'HTTP_USER_AGENT': 'useragent',
+                'HTTP_CONNECTION': 'close, X-Secret',
+                'HTTP_X_SECRET': 'leak',
+                'HTTP_X_OTHER': 'keep-me',
+            },
+        )
+        normalized_headers = utils.normalize_request_headers(request)
+        self.assertEqual(normalized_headers,
+                         {'User-Agent': 'useragent', 'X-Other': 'keep-me'})
 
     def test_ignore_accept_encoding_header(self):
         self.assertFalse(utils.required_header('HTTP_ACCEPT_ENCODING'))

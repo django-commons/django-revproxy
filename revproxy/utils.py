@@ -3,8 +3,6 @@ import re
 
 import logging
 
-from wsgiref.util import is_hop_by_hop
-
 from http.cookies import SimpleCookie
 
 
@@ -41,6 +39,26 @@ _get_header_name_re = re.compile(
     r'((http[-|_])*)(?P<header_name>(http[-|_]).*)',
     re.I,
 )
+
+#: Hop-by-hop headers listed by RFC 7230 section 6.1. A proxy must
+#: remove them before forwarding a message. wsgiref's is_hop_by_hop()
+#: has a historical quirk: it lists ``trailers`` (plural) instead of
+#: ``trailer``, so the header a client can actually send would slip
+#: through. Both spellings are dropped here.
+HOP_BY_HOP_HEADERS = frozenset((
+    'connection', 'keep-alive', 'proxy-authenticate', 'proxy-authorization',
+    'te', 'trailer', 'trailers', 'transfer-encoding', 'upgrade',
+))
+
+
+def is_hop_by_hop(header_name):
+    """Function that verify if the header is a hop-by-hop header
+
+    :param header_name:  String that represent the header's name
+    :returns:            A boolean stating if the header is hop-by-hop
+                        (RFC 7230 section 6.1)
+    """
+    return header_name.lower() in HOP_BY_HOP_HEADERS
 
 
 def is_html_content_type(content_type):
@@ -149,10 +167,16 @@ def normalize_request_headers(request):
     r"""Function used to transform header, removing the leading
     'HTTP\_' prefix and replacing '_' by '-'
 
+    Hop-by-hop headers (RFC 7230 section 6.1) — and any header named
+    by the client in ``Connection`` — are never forwarded to the
+    upstream.
+
     :param request:  A HttpRequest that will be transformed
     :returns:        A dictionary with the normalized headers
     """
     norm_headers = {}
+    connection_tokens = set()
+
     for header, value in request.META.items():
         if not required_header(header):
             continue
@@ -176,9 +200,20 @@ def normalize_request_headers(request):
         # or Connection would reach the upstream as-is, conflicting
         # with the framing urllib3 applies to the re-sent body.
         if is_hop_by_hop(norm_name):
+            # RFC 7230 section 6.1 also requires removing any header
+            # named inside Connection, so keep its tokens before
+            # dropping the header itself.
+            if norm_name.lower() == 'connection':
+                connection_tokens.update(
+                    token.strip().lower()
+                    for token in str(value).split(',') if token.strip())
             continue
 
         norm_headers[norm_name] = value
+
+    if connection_tokens:
+        return {name: value for name, value in norm_headers.items()
+                if name.lower() not in connection_tokens}
 
     return norm_headers
 
