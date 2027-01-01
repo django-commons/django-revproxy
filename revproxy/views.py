@@ -119,6 +119,10 @@ class ProxyView(View):
         replacing and ``_`` by ``-``. Example: ``HTTP_ACCEPT_ENCODING``
         becames ``Accept-Encoding``.
 
+        Hop-by-hop headers (RFC 7230 section 6.1) — and any header
+        named by the client in ``Connection`` — are never forwarded
+        to the upstream.
+
         .. versionadded:: 0.9.1
 
         :param request:  The original HTTPRequest instance
@@ -128,6 +132,10 @@ class ProxyView(View):
 
     def get_request_headers(self):
         """Return request headers that will be sent to upstream.
+
+        Hop-by-hop headers (RFC 7230 section 6.1) — and any header
+        named by the client in ``Connection`` — are never forwarded
+        to the upstream.
 
         The header REMOTE_USER is set to the current user
         if AuthenticationMiddleware is enabled and

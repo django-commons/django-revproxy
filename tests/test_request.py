@@ -429,6 +429,28 @@ class RequestTest(TestCase):
                                         headers=headers,
                                         body=b'')
 
+    def test_hop_by_hop_headers_not_forwarded(self):
+        # RFC 7230 section 6.1: hop-by-hop headers from the client
+        # (Transfer-Encoding, Connection, ...) must not reach the
+        # upstream request, and Connection must not drag along the
+        # headers it names.
+        request_headers = {'HTTP_TRANSFER_ENCODING': 'chunked',
+                            'HTTP_CONNECTION': 'close, X-Secret',
+                            'HTTP_X_SECRET': 'leak'}
+        options = {'path': 'test', 'anonymous': True,
+                   'headers': request_headers}
+        self.factory_custom_proxy_view(**options)
+
+        url = 'http://www.example.com/test'
+        headers = {'Cookie': ''}
+        self.urlopen.assert_called_with('GET', url,
+                                        redirect=False,
+                                        retries=None,
+                                        preload_content=False,
+                                        decode_content=False,
+                                        headers=headers,
+                                        body=b'')
+
     def test_set_custom_headers(self):
         request_headers = {'HTTP_DNT': 1}
         url = 'http://www.example.com'
