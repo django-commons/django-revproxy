@@ -54,6 +54,9 @@ def get_django_response(
     logger.info('Normalizing response headers')
     set_response_headers(response, headers)
 
+    if isinstance(response, HttpResponse) and response.content:
+        response['Content-Length'] = str(len(response.content))
+
     cookies = proxy_response.headers.getlist('set-cookie')
     logger.info('Checking for invalid cookies')
     for cookie_string in cookies:
